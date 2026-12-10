@@ -1,15 +1,8 @@
-/* =====================================================
-   cpu.js  ―  index.html で extra.js の後ろに読み込む追加ファイル
-   ・ロビーの「???（近日公開）」を「CPU対戦（100段レース）」に変更
-   ・起動直後のロビー画面にも即座に反映
-   ・CPU対戦中にミスすると10段下からやり直し
-   ===================================================== */
-
 const CPU_LEVELS = [
   {
     id: 'easy',
-    name: 'ふつう（見習いランナー）',
-    desc: 'マイペースな相手。まずはここで練習！',
+    name: 'ふつう',
+    desc: 'マイペースな相手',
     interval: 270, // 基本の1段あたりのミリ秒
     jitter: 140,   // 迷いのゆらぎ
     reward: 500,
@@ -18,8 +11,8 @@ const CPU_LEVELS = [
   },
   {
     id: 'hard',
-    name: 'つよい（紅蓮の騎士）',
-    desc: 'ミスなくテンポよく登ってくる強敵',
+    name: 'つよい',
+    desc: 'ミスなくテンポよく登ってくる',
     interval: 185,
     jitter: 85,
     reward: 1200,
@@ -28,8 +21,8 @@ const CPU_LEVELS = [
   },
   {
     id: 'master',
-    name: '最凶（銀河王）',
-    desc: '圧倒的スピードで駆け上がる最難関CPU',
+    name: '最凶',
+    desc: '圧倒的スピードで駆け上がる',
     interval: 135,
     jitter: 50,
     reward: 3000,
@@ -38,8 +31,7 @@ const CPU_LEVELS = [
   }
 ];
 
-const CPU_GOAL = 100; // 先に100段登った方が勝ち
-
+const CPU_GOAL = 100; // 先に100段登った方が勝
 let gameMode = 'normal'; // 'normal' | 'cpu'
 let cpuCfg = null;
 let cpuStep = 0;
@@ -84,7 +76,7 @@ window.render = function (res) {
     scr.classList.remove('custom-screen');
     scr.innerHTML = `
       <h2>⚔️ CPU対戦</h2>
-      <div class="coin">🪙 ${save.coins}　ルール：先に${CPU_GOAL}段登った方が勝ち（ミスは-10段）</div>
+      <div class="coin">🪙 ${save.coins} ルール：先に${CPU_GOAL}段登った方が勝ち（ミスは-10段）</div>
 
       <div class="section-label">対戦相手を選ぶ</div>
 
@@ -139,7 +131,7 @@ window.showCard = function () {
       <p>先に <b>${CPU_GOAL}段</b> に到達した方が勝利！<br>
          ミスすると <b>10段下</b> からやり直し<br>
          勝利報酬：<b>🪙 +${cpuCfg.reward} コイン</b></p>
-      <p>A / D キー、またはボタンでスタート</p>
+      <p>A / D キーでスタート（<b>Qキー</b>でロビーへ戻る）</p>
       <button class="btn" onclick="setView('cpu_select')">相手を選び直す</button>
     `;
   } else {
@@ -147,7 +139,7 @@ window.showCard = function () {
     const reason = isWin
       ? '🏆 勝利！！'
       : cpuWon
-        ? '💀 敗北'
+        ? '💀 敗北（CPUが先にゴール）'
         : '💀 敗北（スタミナ切れ）';
 
     c.innerHTML = `
@@ -185,6 +177,8 @@ window.end = function (isFall) {
 
 const _pressCpuBase = window.press;
 window.press = function (d) {
+  if (isPaused) return;
+
   // CPU対戦のプレイ中だけは、踏み外しても即ゲームオーバーにせず10段下へ戻す
   if (view === 'game' && gameMode === 'cpu' && state === 'play') {
     face = d;
@@ -346,5 +340,203 @@ window.draw2 = function () {
   }
 };
 
+/* ---------- 4. 左上の小さなポーズメニュー（リトライ / ロビーへ戻る） ---------- */
+let isPaused = false;
+let pausedPrevState = 'play';
+let pauseBtn = null;
+let pauseModal = null;
+
+function keyBadge(label) {
+  return `<span style="
+    display:inline-block;
+    margin-left:6px;
+    padding:1px 6px;
+    font-size:11px;
+    font-weight:900;
+    letter-spacing:0;
+    border-radius:5px;
+    background:rgba(255,255,255,.22);
+    border:1px solid rgba(255,255,255,.45);
+    vertical-align:middle;
+  ">${label}</span>`;
+}
+
+function setupPauseUI() {
+  if (pauseBtn) return;
+
+// 右上の小さなメニューボタン（Qキーのバッジ付き）
+  pauseBtn = document.createElement('button');
+  pauseBtn.id = 'pauseBtn';
+  pauseBtn.innerHTML = `⏸ メニュー ${keyBadge('Q')}`;
+  pauseBtn.style.cssText = `
+    position: absolute;
+    top: 94px;
+    right: 16px;
+    z-index: 9;
+    padding: 5px 10px;
+    font-size: 12px;
+    font-weight: 800;
+    color: #fff;
+    background: rgba(0,0,0,.42);
+    border: 1px solid rgba(255,255,255,.5);
+    border-radius: 999px;
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0,0,0,.28);
+  `;
+  pauseBtn.onclick = () => {
+    if (isPaused) resumeGame();
+    else openPauseMenu();
+  };
+
+  // ポーズ中の選択ダイアログ
+  pauseModal = document.createElement('div');
+  pauseModal.id = 'pauseModal';
+  pauseModal.style.cssText = `
+    position: absolute;
+    inset: 0;
+    z-index: 15;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding-bottom: 60px;
+    background: rgba(10,10,32,.6);
+    backdrop-filter: blur(5px);
+    -webkit-backdrop-filter: blur(5px);
+  `;
+  pauseModal.innerHTML = `
+    <div style="
+      width: min(84%, 310px);
+      padding: 24px 22px;
+      text-align: center;
+      background: var(--panel);
+      color: var(--fg);
+      border: 1px solid rgba(255,255,255,.55);
+      border-radius: 22px;
+      box-shadow: 0 8px 28px rgba(0,0,0,.38);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    ">
+      <h2 style="margin:0 0 2px;font-size:22px;letter-spacing:.1em">一時停止</h2>
+      <div style="font-size:12px;opacity:.8;margin-bottom:2px">キーボード操作でも選択できます</div>
+      <button id="pmResume" class="btn" style="background:rgba(70,180,110,.35);color:var(--fg)">
+        ▶ ゲームに戻る ${keyBadge('Q')}
+      </button>
+      <button id="pmRetry" class="btn" style="background:rgba(255,160,60,.35);color:var(--fg)">
+        🔄 最初からリトライ ${keyBadge('R')}
+      </button>
+      <button id="pmLobby" class="btn" style="background:rgba(128,128,128,.25);color:var(--fg)">
+        🏠 ロビーへ戻る ${keyBadge('Enter')}
+      </button>
+    </div>
+  `;
+
+  const app = document.getElementById('app');
+  app.appendChild(pauseBtn);
+  app.appendChild(pauseModal);
+
+  document.getElementById('pmResume').onclick = () => resumeGame();
+  document.getElementById('pmRetry').onclick = () => {
+    closePauseMenu();
+    reset();
+  };
+  document.getElementById('pmLobby').onclick = () => {
+    closePauseMenu();
+    setView('lobby');
+  };
+}
+
+function openPauseMenu() {
+  if (view !== 'game' || isPaused) return;
+  setupPauseUI();
+  isPaused = true;
+  pausedPrevState = state;
+
+  // カウントダウン中やプレイ中なら進行・スタミナ減少を一時停止
+  if (state === 'play' || state === 'count') {
+    cdTimer.forEach(clearTimeout);
+    cdTimer = [];
+    $('cd').style.display = 'none';
+    state = 'paused';
+    bgmStop();
+  }
+  pauseModal.style.display = 'flex';
+}
+
+function resumeGame() {
+  if (!isPaused) return;
+  isPaused = false;
+  pauseModal.style.display = 'none';
+
+  if (state === 'paused') {
+    if (pausedPrevState === 'count') {
+      startCount();
+    } else {
+      state = 'play';
+      cpuNextAt = 0; // CPUのタイマーをリセットして再開
+      bgmStart();
+    }
+  }
+}
+
+function closePauseMenu() {
+  isPaused = false;
+  if (pauseModal) pauseModal.style.display = 'none';
+}
+
+function updatePauseBtnVisibility() {
+  setupPauseUI();
+  // ゲーム画面のときだけ表示（CPU対戦中は進捗ゲージと被らないよう少し下げる）
+  pauseBtn.style.display = view === 'game' ? 'block' : 'none';
+  pauseBtn.style.top = (gameMode === 'cpu') ? '104px' : '94px';
+}
+
+const _setViewPauseBase = window.setView;
+window.setView = function (v) {
+  closePauseMenu();
+  _setViewPauseBase(v);
+  updatePauseBtnVisibility();
+};
+
+const _resetPauseBase = window.reset;
+window.reset = function () {
+  closePauseMenu();
+  _resetPauseBase();
+  updatePauseBtnVisibility();
+};
+
+// Q / Esc でメニュー開閉、ポーズ中は R でリトライ・Enter でロビーへ戻る
+addEventListener('keydown', e => {
+  if (e.repeat) return;
+  if (view !== 'game') return;
+
+  const k = e.key.toLowerCase();
+
+  if (e.key === 'Escape' || k === 'q') {
+    e.preventDefault();
+    sfx('click');
+    if (isPaused) resumeGame();
+    else openPauseMenu();
+    return;
+  }
+
+  if (isPaused) {
+    if (k === 'r') {
+      e.preventDefault();
+      sfx('click');
+      closePauseMenu();
+      reset();
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      sfx('click');
+      closePauseMenu();
+      setView('lobby');
+    }
+  }
+});
+
 // 起動直後のロビー画面にも即座にCPU対戦ボタンを反映させる
+updatePauseBtnVisibility();
 if (view === 'lobby') render();
