@@ -913,6 +913,44 @@ function frame(t) {
 
   draw2();
   drawPreview();
+  drawRankingPreviews();
+  
+  function drawRankingPreviews() {
+  if (view !== 'ranking') return;
+
+  const records = sortRanking(getRankingRecords());
+  const canvases = scr.querySelectorAll('.ranking-character');
+
+  canvases.forEach((c, i) => {
+    const r = records[i];
+    if (!r) return;
+
+    const g = c.getContext('2d');
+
+    g.clearRect(0, 0, 150, 190);
+
+    g.fillStyle = 'rgba(255,255,255,.12)';
+    g.beginPath();
+    g.ellipse(75, 162, 40, 8, 0, 0, 7);
+    g.fill();
+
+    g.save();
+    g.translate(75, 160);
+    g.scale(1.9, 1.9);
+
+    drawChar(
+      g,
+      0,
+      0,
+      1,
+      (Math.sin(performance.now() / 300) + 1) * .03,
+      0,
+      r.skin || { eq: {}, body: null }
+    );
+
+    g.restore();
+  });
+}
 
   const b = $('bar');
   b.style.width = stamina + '%';
@@ -3899,19 +3937,20 @@ function drawWings(g, id, t, hop, face) {
   });
 }
 
-function drawChar(g, x, y, face, hop, rot) {
+function drawChar(g, x, y, face, hop, rot, skin = null) {
   const t = performance.now();
-  const eq = save.eq;
+  const appearance = skin || save;
+  const eq = appearance.eq || {};
 
   // キャラの体の色（カスタマイズで変更）
   let ME = C.me, ME2 = C.me2;
-  if (save.body === 'rainbow') {
+  if (appearance.body === 'rainbow') {
     const hue = (t / 12) % 360;
     ME = 'hsl(' + hue + ',80%,62%)';
     ME2 = 'hsl(' + hue + ',80%,42%)';
-  } else if (save.body) {
-    ME = save.body;
-    ME2 = mix(save.body, '#000000', .3);
+  } else if (appearance.body) {
+    ME = appearance.body;
+    ME2 = mix(appearance.body, '#000000', .3);
   }
 
   const it = s => eq[s] ? itemOf(eq[s]) : null;
@@ -4842,22 +4881,14 @@ function render(res) {
 </small>
 
 
-              <small style="grid-column:1/-1;line-height:1.5;overflow-wrap:anywhere;">
-                スキン：
-                ${
-                  Object.values((r.skin && r.skin.eq) || {})
-                    .filter(Boolean)
-                    .map(id => {
-                      try {
-                        return itemOf(id).name;
-                      } catch (e) {
-                        return id;
-                      }
-                    })
-                    .join('・') || '初期装備'
-                }
-                ／ 体の色：${r.skin && r.skin.body ? r.skin.body : '元の色'}
-              </small>
+<div style="grid-column:1/-1;display:flex;justify-content:center;">
+  <canvas
+    class="ranking-character"
+    width="150"
+    height="190"
+    style="width:100px;height:127px;"
+  ></canvas>
+</div>
 
             </div>
           `).join('')
