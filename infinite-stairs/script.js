@@ -111,13 +111,17 @@ function showCard() {
       <p>${score >= best && score > 0 ? '🎉 ハイスコア更新！' : 'ベスト ' + best + '段'}</p>
       <p>🪙 +${earned} コイン獲得</p>
       <p>A / D キー、Space でリトライ</p>
-      <button class="btn" onclick="setView('lobby')">ロビーへ戻る</button>
+      <button class="btn" onclick="setView('ranking')">🏆 ランキングを見る</button>
+<button class="btn" onclick="setView('lobby')">ロビーへ戻る</button>
     `;
   }
 }
 
 function end(isFall) {
+  rankingSaveResult(score);
+
   state = 'over';
+  rankingSaveResult(score);
   fall = isFall;
   overAt = performance.now();
 
@@ -1637,7 +1641,75 @@ function persist() {
 let view = 'lobby';
 let tab = 'P';
 
+
+
 const scr = $('scr');
+
+/* ===== ランキング機能 ===== */
+
+const RANKING_KEY = 'infiniteStairsRanking_v1';
+
+let rankingStartedAt = null;
+let rankingResultSaved = false;
+let rankingCurrentSkin = null;
+
+function getRankingRecords() {
+  try {
+    const data = JSON.parse(localStorage.getItem(RANKING_KEY) || '[]');
+    return Array.isArray(data) ? data : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function sortRanking(records) {
+  return records.sort((a, b) =>
+    (Number(b.steps) - Number(a.steps)) ||
+    (Number(a.timeMs) - Number(b.timeMs))
+  );
+}
+
+function formatRankingTime(ms) {
+  const total = Math.floor(Math.max(0, Number(ms) || 0) / 1000);
+  const min = Math.floor(total / 60);
+  const sec = total % 60;
+
+  return min > 0
+    ? `${min}分${String(sec).padStart(2, '0')}秒`
+    : `${sec}秒`;
+}
+
+function rankingStart() {
+  rankingStartedAt = performance.now();
+  rankingResultSaved = false;
+
+  rankingCurrentSkin = {
+    eq: { ...(save.eq || {}) },
+    body: save.body || null
+  };
+}
+
+function rankingSaveResult(steps) {
+  if (rankingStartedAt === null || rankingResultSaved) return;
+
+  const timeMs = Math.floor(performance.now() - rankingStartedAt);
+  const records = getRankingRecords();
+
+  records.push({
+    steps: Math.max(0, Math.floor(Number(steps) || 0)),
+    timeMs,
+    date: new Date().toISOString(),
+    skin: rankingCurrentSkin || { eq: {}, body: null }
+  });
+
+  try {
+    localStorage.setItem(RANKING_KEY, JSON.stringify(records));
+    rankingResultSaved = true;
+    rankingStartedAt = null;
+  } catch (e) {
+    console.error('ランキングを保存できませんでした', e);
+  }
+}
 
 // 排出確率（確認用の設定のまま）
 const RAR = [
@@ -4586,6 +4658,7 @@ function startCount() {
 
       if (i === 3) {
         state = 'play';
+        rankingStart();
         bgmStart();
       }
     }, i * 800));
@@ -4713,6 +4786,10 @@ function render(res) {
       <div class="two">
         <button onclick="setView('gacha')">🎰 ガチャ</button>
         <button onclick="setView('custom')">👕 カスタマイズ</button>
+        <button class="mode" onclick="setView('ranking')">
+  <b>🏆 ランキング</b>
+  <span>プレイ記録・上位10件を確認</span>
+</button>
       </div>
 
       <div class="info-text">
@@ -4729,7 +4806,66 @@ function render(res) {
         </button>
       </div>
     `;
-  } else if (view === 'gacha') {
+  } 
+ else if (view === 'ranking') {
+  const records = sortRanking(getRankingRecords());
+
+  h = `
+    <div style="width:100%;max-width:520px;margin:0 auto;padding:20px 14px;box-sizing:border-box;text-align:center;">
+
+      <h2>🏆 ランキング</h2>
+
+      <div style="display:grid;grid-template-columns:.7fr 1.25fr 1.1fr;gap:6px;padding:12px 8px;border-radius:12px;background:rgba(42,37,64,.12);font-weight:800;">
+        <span>順位</span>
+        <span>上った段数</span>
+        <span>プレイ時間</span>
+      </div>
+
+      ${
+        records.length
+          ? records.slice(0, 10).map((r, i) => `
+            <div style="display:grid;grid-template-columns:.7fr 1.25fr 1.1fr;align-items:center;gap:6px;margin-top:8px;padding:13px 8px;border-radius:12px;background:${i === 0 ? '#fff1c9' : 'rgba(255,255,255,.82)'};color:#2a2540;${i === 0 ? 'outline:2px solid #e6ad38;' : ''}">
+
+              <span>${i + 1}位</span>
+
+              <strong>${Math.max(0, Number(r.steps) || 0)}段</strong>
+
+              <span>${formatRankingTime(r.timeMs)}</span>
+
+              <small style="grid-column:1/-1;line-height:1.5;overflow-wrap:anywhere;">
+                スキン：
+                ${
+                  Object.values((r.skin && r.skin.eq) || {})
+                    .filter(Boolean)
+                    .map(id => {
+                      try {
+                        return itemOf(id).name;
+                      } catch (e) {
+                        return id;
+                      }
+                    })
+                    .join('・') || '初期装備'
+                }
+                ／ 体の色：${r.skin && r.skin.body ? r.skin.body : '元の色'}
+              </small>
+
+            </div>
+          `).join('')
+          : `
+            <div style="margin-top:10px;padding:28px 16px;border-radius:14px;background:rgba(255,255,255,.82);line-height:1.8;color:#2a2540;">
+              まだプレイ記録がありません。<br>
+              無限階段に挑戦してみよう！
+            </div>
+          `
+      }
+
+      <button class="btn" style="margin-top:18px;" onclick="setView('lobby')">
+        ◀ ロビーに戻る
+      </button>
+
+    </div>
+  `;}
+  else if (view === 'gacha') {
     h = `
       <h2>🎰 ガチャ</h2>
 
@@ -4876,3 +5012,4 @@ resize();
 reset();
 setView('lobby');
 requestAnimationFrame(frame);
+
