@@ -3,9 +3,11 @@
    ・ロビーの「???（近日公開）」を「CPU対戦」に変更
    ・起動直後のロビー画面にも即座に反映
    ・CPU対戦中にミスすると10段下からやり直し
-   ・最凶の下に別枠の超ロングレース（500段決戦）を追加
-   ・コンボ色変化（白→青→緑→赤→金→虹）＆ゾーン抽選（50,150,250,350,450で25% / 100,200,300,400で100%）
-   ・ゾーン特典：スタミナ無限・ゾーン中登段数×1000コイン・10段毎継続抽選（1回目60%/2回目75%/3回目以降80%）
+   ・最凶の下に別枠の超ロングレース（500段決戦・EX）を追加
+   ・コンボ色変化（白→青→緑→赤→金→虹）
+   ・ZONE機能はEXロングステージ（500段決戦）限定で発動
+   ・ZONE抽選（50,150,250,350,450で25% / 100,200,300,400で100%）
+   ・ZONE特典：スタミナ無限・ゾーン中登段数×1000コイン・10段毎継続抽選（1回目60%/2回目75%/3回目以降80%）
    ・パチンコ風「ZONE突入」カットイン＆虹色フレーム演出
    ・右上の小さなメニューボタン [Q]（ポーズ：リトライ／ロビーへ戻る）
    ===================================================== */
@@ -49,7 +51,7 @@ const CPU_LEVELS = [
     goal: 500,
     isSpecial: true,
     name: '🌌 神域（次元超越者・500段決戦）',
-    desc: '【特別長距離】500段先取！ゾーン維持が鍵の限界バトル',
+    desc: '【EX限定ZONE】500段先取！ゾーン維持が鍵の限界バトル',
     interval: 130,
     jitter: 42,
     reward: 15000,
@@ -88,6 +90,11 @@ function getGoal() {
   return (cpuCfg && cpuCfg.goal) ? cpuCfg.goal : 100;
 }
 
+// EXロングステージ（500段決戦）中のみZONEを有効にする
+function isZoneAllowed() {
+  return gameMode === 'cpu' && !!(cpuCfg && cpuCfg.isSpecial);
+}
+
 function getComboColor(c, now) {
   if (c <= 20) return '#ffffff'; // 1～20：白
   if (c <= 40) return '#4db8ff'; // 21～40：青
@@ -120,6 +127,7 @@ function resetComboState() {
 }
 
 function enterZone(now) {
+  if (!isZoneAllowed()) return;
   isZoneActive = true;
   zoneCount++;
   zoneStepsThis = 0;
@@ -153,6 +161,7 @@ window.render = function (res) {
     if (normalBtn) {
       normalBtn.onclick = () => {
         gameMode = 'normal';
+        cpuCfg = null;
         setView('game');
       };
     }
@@ -160,7 +169,7 @@ window.render = function (res) {
     scr.classList.remove('custom-screen');
     scr.innerHTML = `
       <h2>⚔️ CPU対戦</h2>
-      <div class="coin">🪙 ${save.coins}　ZONE中：スタミナ無限＆1段ごとに🪙+1000！</div>
+      <div class="coin">🪙 ${save.coins}　ミスは-10段／EXでは🔥ZONE解禁！</div>
 
       <div class="section-label">対戦相手を選ぶ（100段レース）</div>
 
@@ -175,7 +184,7 @@ window.render = function (res) {
         `;
       }).join('')}
 
-      <div class="section-label" style="margin-top:8px;color:#ffd86b">★ EXロングステージ（500段レース）</div>
+      <div class="section-label" style="margin-top:8px;color:#ffd86b">★ EXロングステージ（500段レース・ZONE解禁）</div>
 
       ${CPU_LEVELS.filter(lv => lv.isSpecial).map(lv => {
         const idx = CPU_LEVELS.indexOf(lv);
@@ -234,12 +243,14 @@ window.showCard = function () {
   ov.style.display = 'flex';
 
   if (state === 'ready') {
+    const zoneDesc = isZoneAllowed()
+      ? `ZONE中は <b>スタミナ無限＆登った段数×🪙1000</b><br>`
+      : '';
     c.innerHTML = `
       <h1>⚔️ CPU対戦</h1>
       <p>対戦相手：<b>${cpuCfg.name}</b></p>
       <p>先に <b>${goal}段</b> に到達した方が勝利！<br>
-         ZONE中は <b>スタミナ無限＆登った段数×🪙1000</b><br>
-         勝利報酬：<b>🪙 +${cpuCfg.reward} コイン</b></p>
+         ${zoneDesc}勝利報酬：<b>🪙 +${cpuCfg.reward} コイン</b></p>
       <p>A / D キーでスタート（<b>Qキー</b>でメニュー）</p>
       <button class="btn" onclick="setView('cpu_select')">相手を選び直す</button>
     `;
@@ -251,11 +262,12 @@ window.showCard = function () {
         ? '💀 敗北（CPUが先にゴール）'
         : '💀 敗北（スタミナ切れ）';
     const zoneBonus = zoneStepsTotal * 1000;
+    const zoneStat = isZoneAllowed() ? ` ／ ZONE登段：<b>${zoneStepsTotal}段</b>` : '';
 
     c.innerHTML = `
       <h1>${reason}</h1>
       <div class="big">${score}段 vs ${cpuStep}段</div>
-      <p>最大コンボ：<b>${maxCombo} COMBO</b> ／ ZONE登段：<b>${zoneStepsTotal}段</b></p>
+      <p>最大コンボ：<b>${maxCombo} COMBO</b>${zoneStat}</p>
       <p>🪙 +${earned} コイン獲得${zoneBonus > 0 ? `（ZONE報酬 🪙+${zoneBonus}含む）` : ''}</p>
       <p>A / D キー、Space で再戦</p>
       <button class="btn" onclick="setView('lobby')">ロビーへ戻る</button>
@@ -265,22 +277,10 @@ window.showCard = function () {
 
 const _endCpuBase = window.end;
 window.end = function (isFall) {
-  const zoneBonus = zoneStepsTotal * 1000;
+  const zoneBonus = isZoneAllowed() ? (zoneStepsTotal * 1000) : 0;
 
   if (gameMode !== 'cpu') {
     _endCpuBase(isFall);
-    // 通常モードでもゾーン中に登った階段×1000コインを加算
-    if (zoneBonus > 0) {
-      earned += zoneBonus;
-      save.coins += zoneBonus;
-      persist();
-      const cardEl = $('card');
-      if (cardEl) {
-        const p = document.createElement('p');
-        p.innerHTML = `🌈 ZONEボーナス：<b>${zoneStepsTotal}段 × 1000 = 🪙 +${zoneBonus} コイン</b>`;
-        cardEl.insertBefore(p, cardEl.querySelector('button'));
-      }
-    }
     return;
   }
 
@@ -306,12 +306,14 @@ function handleComboOnStep(now) {
   if (lastStepAt && (now - lastStepAt) <= COMBO_TIMEOUT) {
     combo++;
   } else {
-    combo = 1;
     resetComboState();
     combo = 1;
   }
   lastStepAt = now;
   if (combo > maxCombo) maxCombo = combo;
+
+  // ZONE機能はEXロングステージのみ有効
+  if (!isZoneAllowed()) return;
 
   // ゾーン中の処理：登段カウント＆10段ごとの継続抽選
   if (isZoneActive) {
@@ -368,7 +370,7 @@ window.press = function (d) {
       score = step;
       handleComboOnStep(now);
 
-      stamina = isZoneActive ? 100 : Math.min(100, stamina + 7);
+      stamina = (isZoneAllowed() && isZoneActive) ? 100 : Math.min(100, stamina + 7);
       hop = 1;
 
       sfx('climb', step);
@@ -397,7 +399,7 @@ window.press = function (d) {
     return;
   }
 
-  // 通常モードでも成功時にコンボ＆ゾーンをカウント
+  // 通常モードでもコンボカウントのみ有効（ZONEはEX限定なので発生しない）
   if (view === 'game' && gameMode === 'normal' && state === 'play') {
     if (dirs[step + 1] === d) {
       handleComboOnStep(now);
@@ -407,11 +409,6 @@ window.press = function (d) {
   }
 
   _pressCpuBase(d);
-
-  // ゾーン中は通常モードでもスタミナ無限を維持
-  if (view === 'game' && state === 'play' && isZoneActive) {
-    stamina = 100;
-  }
 };
 
 /* ---------- 3. パチンコ風カットイン＆虹色フレーム・コンボ描画 ---------- */
@@ -421,7 +418,6 @@ function drawRainbowFrame(g, now) {
 
   g.save();
 
-  // 外周の虹色グラデーション枠（四辺を囲む極太レインボーフレーム）
   const grad = g.createLinearGradient(0, 0, W, H);
   for (let i = 0; i <= 6; i++) {
     grad.addColorStop(i / 6, `hsl(${(hue + i * 60) % 360}, 100%, 58%)`);
@@ -431,14 +427,12 @@ function drawRainbowFrame(g, now) {
   g.lineWidth = border * 2;
   g.strokeRect(0, 0, W, H);
 
-  // 内側への虹色発光グロー
   const innerGrad = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.34, W / 2, H / 2, Math.max(W, H) * 0.72);
   innerGrad.addColorStop(0, 'rgba(0,0,0,0)');
   innerGrad.addColorStop(1, `hsla(${(hue + 120) % 360}, 100%, 55%, 0.24)`);
   g.fillStyle = innerGrad;
   g.fillRect(0, 0, W, H);
 
-  // スピード線（画面左右端）
   g.strokeStyle = `hsla(${(hue + 60) % 360}, 100%, 78%, 0.38)`;
   g.lineWidth = 2.2;
   for (let i = 0; i < 12; i++) {
@@ -472,7 +466,6 @@ function drawPachinkoCutIn(g, now, elapsed) {
   g.save();
   g.globalAlpha = alpha;
 
-  // 1. 突入直後の白〜虹フラッシュ
   if (t < 0.18) {
     g.fillStyle = `hsla(${hue}, 100%, 88%, ${(1 - t / 0.18) * 0.65})`;
     g.fillRect(0, 0, W, H);
@@ -480,7 +473,6 @@ function drawPachinkoCutIn(g, now, elapsed) {
 
   const cy = H * 0.36;
 
-  // 2. 回転する集中線サンバースト
   g.save();
   g.translate(W / 2, cy);
   g.rotate(now * 0.004);
@@ -499,7 +491,6 @@ function drawPachinkoCutIn(g, now, elapsed) {
   }
   g.restore();
 
-  // 3. 斜めに切り裂くパチンコ風カットイン帯
   g.save();
   g.translate(W / 2, cy);
   g.rotate(-0.07);
@@ -522,7 +513,6 @@ function drawPachinkoCutIn(g, now, elapsed) {
   g.fillRect(-bandW / 2, -bandH / 2 - 5, bandW, 6);
   g.fillRect(-bandW / 2, bandH / 2 - 1, bandW, 6);
 
-  // 帯の中を走る光のフラッシュ（シマー）
   const shimmerX = -W * 0.7 + t * W * 1.6;
   const shimGrad = g.createLinearGradient(shimmerX - 40, 0, shimmerX + 40, 0);
   shimGrad.addColorStop(0, 'rgba(255,255,255,0)');
@@ -531,7 +521,6 @@ function drawPachinkoCutIn(g, now, elapsed) {
   g.fillStyle = shimGrad;
   g.fillRect(-bandW / 2, -bandH / 2, bandW, bandH);
 
-  // 4. 極太「ZONE突入」メインロゴ
   g.scale(scale, scale);
   g.textAlign = 'center';
   g.textBaseline = 'middle';
@@ -596,13 +585,11 @@ window.draw2 = function () {
   const now = performance.now();
   const goal = getGoal();
 
-  // 一定時間入力が止まったらコンボ＆ゾーン切れ
   if (state === 'play' && combo > 0 && lastStepAt && (now - lastStepAt) > COMBO_TIMEOUT) {
     resetComboState();
   }
 
-  // ゾーン中は毎フレームスタミナを100%に固定（スタミナ無限）
-  if (state === 'play' && isZoneActive) {
+  if (state === 'play' && isZoneAllowed() && isZoneActive) {
     stamina = 100;
   }
 
@@ -634,13 +621,12 @@ window.draw2 = function () {
 
   _draw2CpuBase();
 
-  const inZone = state === 'play' && isZoneActive;
+  const inZone = state === 'play' && isZoneAllowed() && isZoneActive;
 
   // --- ゾーン中の虹色フレーム＆残像演出 ---
   if (inZone) {
     drawRainbowFrame(ctx, now);
 
-    // プレイヤーの虹色残像を描画
     afterImages = afterImages.filter(img => now - img.at < 260);
     for (const img of afterImages) {
       const age = (now - img.at) / 260;
@@ -687,7 +673,7 @@ window.draw2 = function () {
   }
 
   // --- 10段ごとのゾーン継続成功ポップアップ ---
-  if (zoneKeepTextAt && (now - zoneKeepTextAt) < 850) {
+  if (isZoneAllowed() && zoneKeepTextAt && (now - zoneKeepTextAt) < 850) {
     const t = (now - zoneKeepTextAt) / 850;
     const pxScreen = W / 2 + px - camX;
     const pyScreen = H * 0.62 - (py - camY) - 68 - t * 26;
@@ -704,7 +690,7 @@ window.draw2 = function () {
   }
 
   // --- ゾーン終了ポップアップ ---
-  if (zoneEndTextAt && (now - zoneEndTextAt) < 950) {
+  if (isZoneAllowed() && zoneEndTextAt && (now - zoneEndTextAt) < 950) {
     const t = (now - zoneEndTextAt) / 950;
     const pxScreen = W / 2 + px - camX;
     const pyScreen = H * 0.62 - (py - camY) - 68 - t * 26;
@@ -721,7 +707,7 @@ window.draw2 = function () {
   }
 
   // --- パチンコ風「ZONE突入」カットイン ---
-  if (zoneEnteredAt && (now - zoneEnteredAt) < 1100) {
+  if (isZoneAllowed() && zoneEnteredAt && (now - zoneEnteredAt) < 1100) {
     drawPachinkoCutIn(ctx, now, now - zoneEnteredAt);
   }
 
@@ -754,7 +740,6 @@ window.draw2 = function () {
       ctx.restore();
     }
 
-    // 画面上部にレース進捗ゲージ（自分 vs CPU）
     const bw = Math.min(W - 32, 320);
     const bx = (W - bw) / 2;
     const by = 86;
