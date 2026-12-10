@@ -4832,6 +4832,16 @@ function render(res) {
 
               <span>${formatRankingTime(r.timeMs)}</span>
 
+              <small style="grid-column:1/-1;color:#777;">
+  プレイ日時：
+  ${
+    r.date && !isNaN(new Date(r.date).getTime())
+      ? new Date(r.date).toLocaleString('ja-JP')
+      : '不明'
+  }
+</small>
+
+
               <small style="grid-column:1/-1;line-height:1.5;overflow-wrap:anywhere;">
                 スキン：
                 ${
