@@ -1,0 +1,1067 @@
+
+/* ========================================
+   基本設定・カラー
+======================================== */
+
+:root {
+  --bg: #f3efe6;
+  --fg: #2a2540;
+
+  --sky1: #5fb0ff;
+  --sky2: #b4dcfa;
+  --sky3: #ffe3bd;
+
+  --top: #ffd98f;
+  --top2: #f2a24a;
+  --side: #c9772f;
+  --side2: #8f4d1e;
+
+  --edge: #fff6e0;
+  --glow: rgba(255,150,50,.75);
+
+  --me: #ee5a3a;
+  --me2: #ff8f60;
+
+  --far: rgba(255,255,255,.55);
+  --star: #fff;
+  --orb: #fff4cf;
+
+  --bar: #3cae6a;
+  --warn: #d9432f;
+
+  --panel: rgba(255,252,245,.82);
+
+  box-sizing: border-box;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #14122a;
+    --fg: #f1ecff;
+
+    --sky1: #080620;
+    --sky2: #241a58;
+    --sky3: #6a3f95;
+
+    --top: #c8b8ff;
+    --top2: #7f66e6;
+    --side: #4d3ca3;
+    --side2: #2a2063;
+
+    --edge: #efe8ff;
+    --glow: rgba(170,130,255,.85);
+
+    --me: #ffa83a;
+    --me2: #ffd27a;
+
+    --far: rgba(12,8,48,.5);
+    --star: #fff;
+    --orb: #ffeec2;
+
+    --bar: #4fd08a;
+    --warn: #ff6b57;
+
+    --panel: rgba(30,26,66,.78);
+  }
+}
+
+:root[data-theme="dark"] {
+  --bg: #14122a;
+  --fg: #f1ecff;
+
+  --sky1: #080620;
+  --sky2: #241a58;
+  --sky3: #6a3f95;
+
+  --top: #c8b8ff;
+  --top2: #7f66e6;
+  --side: #4d3ca3;
+  --side2: #2a2063;
+
+  --edge: #efe8ff;
+  --glow: rgba(170,130,255,.85);
+
+  --me: #ffa83a;
+  --me2: #ffd27a;
+
+  --far: rgba(12,8,48,.5);
+  --star: #fff;
+  --orb: #ffeec2;
+
+  --bar: #4fd08a;
+  --warn: #ff6b57;
+
+  --panel: rgba(30,26,66,.78);
+}
+
+/* ========================================
+   全体
+======================================== */
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--bg);
+  color: var(--fg);
+
+  font-family:
+    system-ui,
+    -apple-system,
+    "Hiragino Sans",
+    "Noto Sans JP",
+    sans-serif;
+
+  overflow: hidden;
+
+  user-select: none;
+  -webkit-user-select: none;
+
+  touch-action: manipulation;
+}
+
+#app {
+  position: relative;
+
+  width: 100%;
+  height: 100%;
+
+  max-width: 560px;
+  margin: 0 auto;
+
+  overflow: hidden;
+}
+
+/* ゲーム用Canvasだけを画面全体に配置 */
+#c {
+  position: absolute;
+  inset: 0;
+
+  display: block;
+
+  width: 100%;
+  height: 100%;
+}
+
+/* ========================================
+   ゲームHUD
+======================================== */
+
+#hud {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+
+  padding: 12px 16px;
+
+  pointer-events: none;
+}
+
+#row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+}
+
+#score {
+  font-size: 52px;
+  font-weight: 800;
+  line-height: 1;
+
+  letter-spacing: -1px;
+  font-variant-numeric: tabular-nums;
+
+  text-shadow: 0 2px 12px rgba(0,0,0,.35);
+  color: #fff;
+}
+
+#score small {
+  font-size: 15px;
+  opacity: .85;
+  font-weight: 600;
+  margin-left: 2px;
+}
+
+#best {
+  color: #fff;
+
+  font-size: 15px;
+  opacity: .9;
+
+  text-shadow: 0 1px 6px rgba(0,0,0,.4);
+
+  background: rgba(0,0,0,.22);
+  padding: 4px 10px;
+  border-radius: 999px;
+
+  backdrop-filter: blur(6px);
+}
+
+#best small {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+#barwrap {
+  margin-top: 8px;
+
+  height: 18px;
+
+  border: 2px solid rgba(255,255,255,.55);
+  border-radius: 8px;
+
+  background: rgba(0,0,0,.3);
+
+  overflow: hidden;
+
+  box-shadow: 0 2px 10px rgba(0,0,0,.25);
+}
+
+#bar {
+  position: relative;
+
+  height: 100%;
+  width: 100%;
+
+  background: var(--bar);
+  border-radius: 8px;
+
+  box-shadow: 0 0 12px currentColor;
+  transition: background .2s;
+}
+
+#bar::after {
+  content: "";
+
+  position: absolute;
+  inset: 0;
+
+  border-radius: 8px;
+
+  background:
+    linear-gradient(
+      rgba(255,255,255,.45),
+      rgba(255,255,255,0) 60%
+    );
+}
+
+#lbl {
+  color: #fff;
+
+  font-size: 12px;
+  margin-top: 3px;
+
+  opacity: .9;
+  letter-spacing: .15em;
+
+  text-shadow: 0 1px 4px rgba(0,0,0,.5);
+}
+
+/* ========================================
+   ゲーム操作ボタン
+======================================== */
+
+#ctl {
+  position: absolute;
+
+  left: 0;
+  right: 0;
+  bottom: 0;
+
+  display: flex;
+  gap: 12px;
+
+  padding:
+    12px 16px
+    calc(12px + env(safe-area-inset-bottom, 0px));
+}
+
+#ctl button {
+  flex: 1;
+
+  height: 84px;
+
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: .1em;
+
+  border: 1px solid rgba(255,255,255,.5);
+  border-radius: 16px;
+
+  background: var(--panel);
+  color: var(--fg);
+
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+
+  box-shadow:
+    0 4px 16px rgba(0,0,0,.28),
+    inset 0 1px 0 rgba(255,255,255,.5);
+}
+
+#ctl button:active {
+  transform: scale(.96);
+}
+
+/* ========================================
+   ゲーム開始・終了画面
+======================================== */
+
+#ov {
+  position: absolute;
+  inset: 0;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  padding-bottom: 90px;
+}
+
+#card {
+  max-width: 80%;
+
+  padding: 28px 32px;
+
+  text-align: center;
+
+  background: var(--panel);
+
+  border: 1px solid rgba(255,255,255,.5);
+  border-radius: 24px;
+
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+
+  box-shadow: 0 6px 24px rgba(0,0,0,.3);
+}
+
+#card h1 {
+  margin: 0 0 8px;
+
+  font-size: 30px;
+  letter-spacing: .2em;
+}
+
+#card p {
+  margin: 6px 0;
+
+  line-height: 1.5;
+  font-size: 15px;
+}
+
+#card .big {
+  font-size: 36px;
+  font-weight: 800;
+
+  background: linear-gradient(var(--me2), var(--me));
+
+  -webkit-background-clip: text;
+  background-clip: text;
+
+  color: transparent;
+}
+
+#card .btn {
+  color: var(--fg);
+  background: rgba(128,128,128,.2);
+  margin-top: 6px;
+}
+
+/* ========================================
+   共通ボタン
+======================================== */
+
+.btn,
+.mode,
+.two button {
+  border: 1px solid rgba(255,255,255,.5);
+  border-radius: 16px;
+
+  background: rgba(255,255,255,.16);
+  color: #fff;
+
+  font: inherit;
+  font-weight: 700;
+
+  padding: 12px 18px;
+
+  cursor: pointer;
+
+  box-shadow: 0 4px 14px rgba(0,0,0,.3);
+}
+
+.btn:active,
+.mode:active,
+.two button:active {
+  transform: scale(.98);
+}
+
+.btn[disabled] {
+  opacity: .4;
+  cursor: not-allowed;
+}
+
+/* ========================================
+   メニュー画面
+======================================== */
+
+#scr {
+  position: absolute;
+  inset: 0;
+
+  z-index: 5;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+
+  gap: 12px;
+
+  padding:
+    calc(18px + env(safe-area-inset-top, 0px))
+    18px
+    calc(24px + env(safe-area-inset-bottom, 0px));
+
+  overflow-y: auto;
+  overscroll-behavior: contain;
+
+  color: #fff;
+
+  background: rgba(10,10,38,.66);
+
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+}
+
+#scr h1 {
+  margin: 6px 0 0;
+
+  font-size: 32px;
+  letter-spacing: .15em;
+
+  text-shadow: 0 2px 14px rgba(0,0,0,.5);
+}
+
+#scr h2 {
+  margin: 0;
+
+  font-size: 20px;
+  text-align: center;
+}
+
+.coin {
+  background: rgba(0,0,0,.35);
+
+  padding: 6px 14px;
+
+  border-radius: 999px;
+
+  font-weight: 700;
+}
+
+.section-label {
+  align-self: flex-start;
+  font-weight: 700;
+}
+
+.info-text {
+  font-size: 12px;
+  opacity: .8;
+}
+
+/* ========================================
+   モード選択
+======================================== */
+
+.mode {
+  width: 100%;
+
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+
+  gap: 2px;
+
+  padding: 16px 20px;
+
+  font-size: 20px;
+
+  background:
+    linear-gradient(
+      135deg,
+      rgba(255,170,60,.55),
+      rgba(255,90,90,.45)
+    );
+}
+
+.mode span {
+  font-size: 13px;
+  font-weight: 500;
+  opacity: .9;
+}
+
+.mode.dis {
+  background: rgba(255,255,255,.08);
+  opacity: .55;
+}
+
+/* ========================================
+   ボタン列
+======================================== */
+
+.two,
+.row2,
+.tabs {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+}
+
+.two button {
+  flex: 1;
+
+  font-size: 18px;
+  padding: 16px 8px;
+}
+
+.row2 .btn,
+.tabs .btn {
+  flex: 1;
+}
+
+/* ========================================
+   ガチャ画面
+======================================== */
+
+.rates {
+  width: 100%;
+
+  font-size: 12px;
+  line-height: 1.6;
+
+  opacity: .9;
+
+  border-collapse: collapse;
+}
+
+.rates td {
+  padding: 1px 6px;
+
+  border-bottom: 1px solid rgba(255,255,255,.15);
+}
+
+.result-grid {
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+/* ========================================
+   アイテム一覧
+======================================== */
+
+.grid {
+  display: grid;
+
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+
+  gap: 8px;
+  width: 100%;
+}
+
+.it {
+  min-width: 0;
+
+  border: 2px solid;
+  border-radius: 12px;
+
+  padding: 8px 10px;
+
+  background: rgba(0,0,0,.35);
+
+  font-size: 13px;
+  text-align: left;
+
+  cursor: pointer;
+
+  overflow-wrap: anywhere;
+}
+
+.it i {
+  font-style: normal;
+  font-weight: 800;
+
+  margin-right: 6px;
+}
+
+.it.lock {
+  opacity: .4;
+  cursor: default;
+}
+
+.it.on {
+  background: rgba(255,255,255,.28);
+}
+
+.new {
+  display: inline-block;
+
+  background: #ff4f5e;
+
+  border-radius: 6px;
+
+  padding: 0 5px;
+  margin-left: 6px;
+
+  font-size: 11px;
+}
+
+/* ========================================
+   カスタマイズ画面
+======================================== */
+
+#scr.custom-screen {
+  box-sizing: border-box;
+
+  align-items: stretch;
+
+  gap: 10px;
+
+  min-height: 0;
+}
+
+/* タイトル */
+
+#scr.custom-screen h2 {
+  flex: none;
+  text-align: center;
+
+  padding-top: 4px;
+}
+
+/* キャラクタープレビュー */
+
+.preview-area {
+  width: 100%;
+
+  min-height: 190px;
+
+  display: flex;
+  justify-content: center;
+  align-items: center;
+
+  flex: none;
+
+  padding: 4px 0;
+}
+
+/* プレビューCanvasは絶対配置しない */
+
+#scr.custom-screen #pv {
+  position: relative;
+  inset: auto;
+
+  display: block;
+
+  width: 150px;
+  height: 190px;
+
+  flex: none;
+
+  border-radius: 16px;
+
+  background: rgba(0,0,0,.3);
+}
+
+/* カテゴリータブ */
+
+#scr.custom-screen .tabs {
+  display: flex;
+
+  flex: none;
+
+  gap: 6px;
+  width: 100%;
+}
+
+#scr.custom-screen .tabs .btn {
+  flex: 1;
+  min-width: 0;
+
+  padding: 10px 2px;
+
+  font-size: 14px;
+}
+
+#scr.custom-screen .tabs .sel {
+  background: rgba(255,255,255,.42);
+
+  border-color: rgba(255,255,255,.9);
+
+  box-shadow:
+    0 0 12px rgba(255,255,255,.2),
+    inset 0 0 8px rgba(255,255,255,.15);
+}
+
+/* アイテム一覧 */
+
+#scr.custom-screen .custom-grid {
+  width: 100%;
+
+  flex: none;
+
+  min-height: 100px;
+  max-height: min(34vh, 280px);
+
+  overflow-y: auto;
+  overscroll-behavior: contain;
+
+  align-content: start;
+
+  padding: 2px;
+}
+
+/* スクロールバー */
+
+#scr.custom-screen .custom-grid::-webkit-scrollbar,
+#scr::-webkit-scrollbar {
+  width: 5px;
+}
+
+#scr.custom-screen .custom-grid::-webkit-scrollbar-thumb,
+#scr::-webkit-scrollbar-thumb {
+  background: rgba(255,255,255,.35);
+  border-radius: 10px;
+}
+
+/* 下部操作ボタン */
+
+.custom-footer {
+  position: sticky;
+
+  bottom: 0;
+
+  z-index: 6;
+
+  display: flex;
+
+  gap: 10px;
+
+  width: 100%;
+
+  margin-top: auto;
+
+  padding:
+    12px 0
+    calc(12px + env(safe-area-inset-bottom, 0px));
+
+  box-sizing: border-box;
+
+  background: rgba(10,10,38,.95);
+
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.custom-footer .btn {
+  flex: 1;
+  min-width: 0;
+
+  padding: 12px 5px;
+
+  font-size: 14px;
+}
+
+/* ========================================
+   ガチャ演出
+======================================== */
+
+#cut {
+  position: absolute;
+  inset: 0;
+
+  z-index: 30;
+
+  display: none;
+  align-items: center;
+  justify-content: center;
+
+  overflow: hidden;
+
+  background: rgba(0,0,0,.84);
+
+  color: #fff;
+}
+
+.orb {
+  width: 110px;
+  height: 110px;
+
+  border-radius: 50%;
+
+  background:
+    radial-gradient(
+      circle at 35% 30%,
+      #fff,
+      #9fd0ff 45%,
+      #3a5fd0
+    );
+
+  box-shadow: 0 0 40px #9fd0ff;
+
+  animation: shk .18s infinite;
+}
+
+@keyframes shk {
+  0% {
+    transform: translate(-4px,0) rotate(-6deg);
+  }
+
+  50% {
+    transform: translate(4px,-3px) rotate(6deg);
+  }
+
+  100% {
+    transform: translate(-4px,0) rotate(-6deg);
+  }
+}
+
+.band {
+  position: absolute;
+
+  left: -10%;
+  right: -10%;
+  top: 50%;
+
+  height: 150px;
+  margin-top: -75px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  transform: skewY(-6deg);
+
+  animation: slid .35s ease-out;
+}
+
+@keyframes slid {
+  from {
+    transform: translateX(-120%) skewY(-6deg);
+  }
+
+  to {
+    transform: translateX(0) skewY(-6deg);
+  }
+}
+
+.band b {
+  font-size: 68px;
+  letter-spacing: .12em;
+
+  color: #fff;
+
+  text-shadow: 0 0 18px rgba(0,0,0,.6);
+
+  animation: pop .5s ease-out .2s both;
+}
+
+@keyframes pop {
+  from {
+    transform: skewY(6deg) scale(2.4);
+    opacity: 0;
+  }
+
+  to {
+    transform: skewY(6deg) scale(1);
+    opacity: 1;
+  }
+}
+
+.red {
+  background:
+    linear-gradient(
+      90deg,
+      #5a0010,
+      #ff2a3d,
+      #5a0010
+    );
+
+  box-shadow: 0 0 50px #ff2a3d;
+}
+
+.gold {
+  background:
+    linear-gradient(
+      90deg,
+      #6b4a00,
+      #ffd23d,
+      #fff2a0,
+      #ffd23d,
+      #6b4a00
+    );
+
+  box-shadow: 0 0 50px #ffd23d;
+}
+
+.rainbow {
+  background:
+    linear-gradient(
+      90deg,
+      #ff3b3b,
+      #ffb13b,
+      #fff23b,
+      #3bff6a,
+      #3bd0ff,
+      #7a3bff,
+      #ff3bd0,
+      #ff3b3b
+    );
+
+  background-size: 200% 100%;
+
+  animation:
+    slid .35s ease-out,
+    rb 1.2s linear infinite;
+
+  box-shadow: 0 0 60px #fff;
+}
+
+@keyframes rb {
+  to {
+    background-position: 200% 0;
+  }
+}
+
+.cutsub {
+  position: absolute;
+
+  left: 0;
+  right: 0;
+
+  top: calc(50% + 95px);
+
+  text-align: center;
+
+  font-weight: 700;
+  letter-spacing: .3em;
+
+  text-shadow: 0 0 10px #000;
+
+  font-size: 14px;
+}
+
+.flash {
+  position: absolute;
+  inset: 0;
+
+  background: #fff;
+
+  animation: fl .5s ease-out forwards;
+}
+
+@keyframes fl {
+  from {
+    opacity: .9;
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+
+/* ========================================
+   カウントダウン
+======================================== */
+
+#cd {
+  position: absolute;
+  inset: 0;
+
+  display: none;
+  align-items: center;
+  justify-content: center;
+
+  pointer-events: none;
+
+  z-index: 8;
+
+  padding-bottom: 90px;
+}
+
+.cdn {
+  font-size: 120px;
+  font-weight: 900;
+
+  color: #fff;
+
+  text-shadow:
+    0 4px 24px rgba(0,0,0,.6),
+    0 0 40px rgba(255,200,80,.8);
+
+  animation: cdp .8s ease-out both;
+}
+
+.cdn.go {
+  color: #ffd23d;
+
+  font-size: 96px;
+  letter-spacing: .05em;
+}
+
+@keyframes cdp {
+  from {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+
+  30% {
+    opacity: 1;
+  }
+
+  to {
+    transform: scale(.9);
+    opacity: 1;
+  }
+}
+
+/* ========================================
+   スマートフォン対応
+======================================== */
+
+@media (max-width: 380px) {
+  #scr {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  #scr h1 {
+    font-size: 28px;
+  }
+
+  #scr.custom-screen .tabs .btn {
+    font-size: 12px;
+  }
+
+  #scr.custom-screen .custom-grid {
+    gap: 6px;
+  }
+
+  .it {
+    padding: 7px;
+    font-size: 12px;
+  }
+
+  .custom-footer .btn {
+    font-size: 12px;
+  }
+}
