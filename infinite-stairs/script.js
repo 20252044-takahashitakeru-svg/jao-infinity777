@@ -1812,7 +1812,13 @@ const RAR = [
   { k: 'LR',  p: .45,  s: '0.45', c: '#2ee6c8', n: 'レジェンドレア' },
   { k: 'MR',  p: .05,  s: '0.05', c: '#ff7bf0', n: 'ミシックレア' }
 ];
-const REF = [5, 10, 20, 50, 100, 300, 1000];
+const REF = [5, 10, 20, 50, 100, 300, 1000];   // （旧）ダブリのコイン。いまは使っていません
+
+// ダブリでもらえる結晶（N, R, SR, SSR, UR, LR, MR の順）
+const CRYSTAL_DUP = [0, 0, 0, 0, 5, 10, 20];
+
+// 交換所での値段（結晶）
+const EX_COST = [5, 10, 20, 40, 100, 200, 400];
 
 const SL = [
   ['P', 'ズボン'],
@@ -4417,8 +4423,8 @@ function pull(n) {
     let ref = 0;
 
     if (!isNew) {
-      ref = REF[r];
-      save.coins += ref;
+      ref = CRYSTAL_DUP[r];
+      save.crystal = (save.crystal || 0) + ref;
     }
 
     out.push({ id, isNew, ref, pity });
@@ -5000,7 +5006,7 @@ function render(res) {
                 o.id,
                 (o.isNew
                   ? '<span class="new">NEW</span>'
-                  : '<small> ダブリ +🪙' + o.ref + '</small>') +
+                  : '<small> ダブリ' + (o.ref ? ' +💎' + o.ref : '') + '</small>') +
                 (o.pity ? ' <span class="new">天井</span>' : '')
               )
             ).join('') +
