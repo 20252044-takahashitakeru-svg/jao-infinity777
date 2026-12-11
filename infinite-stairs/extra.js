@@ -164,7 +164,7 @@ function drawReviveFrame(g, w, h, t) {
 
   g.save();
   g.shadowColor = '#ffd75a';
-  g.shadowBlur = 30 * pulse;
+  g.shadowBlur = 30 * pulse * PERF.shadow;
   g.strokeStyle = gold;
   g.lineWidth = 9;
   g.strokeRect(5, 5, w - 10, h - 10);
@@ -253,7 +253,7 @@ function startFlame(cv, style) {
     g.save();
     g.globalAlpha = .45;
     g.shadowColor = '#ffffff';
-    g.shadowBlur = 26;
+    g.shadowBlur = 26 * PERF.shadow;
     g.lineWidth = 18 * pulse;
     g.strokeRect(9, 9, w - 18, h - 18);
     g.restore();

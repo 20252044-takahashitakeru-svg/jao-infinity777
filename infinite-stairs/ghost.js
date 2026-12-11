@@ -8,6 +8,9 @@
 
 const GHOST_STORAGE_KEY = 'infinite_stairs_ghost_v1';
 
+// true にすると、通常のCPU対戦中にも自己ベストのゴーストが並走します（今は「ゴースト対戦」のときだけ）
+const GHOST_IN_NORMAL_CPU = false;
+
 let ghostRecords = loadGhostRecords();
 let ghostModeActive = false;     // 「ゴーストと一騎打ち」選択中か
 let activeGhostData = null;      // 現在再生中のゴーストデータ
@@ -128,7 +131,7 @@ window.reset = function () {
   _resetGhostBase();
 
   const goal = (typeof getGoal === 'function') ? getGoal() : 100;
-  activeGhostData = ghostRecords[String(goal)] || null;
+  activeGhostData = (ghostModeActive || GHOST_IN_NORMAL_CPU) ? (ghostRecords[String(goal)] || null) : null;
 
   ghostRunTimes = [0];
   ghostRunStartAt = 0;
@@ -264,7 +267,7 @@ window.showCard = function () {
     if (ghostLastFinishMs > 0) {
       const badge = ghostIsNewRecord
         ? `<span style="color:#ffd700;font-weight:900">🎊 NEW RECORD!</span>`
-        : (activeGhostData ? `（自己ベスト ${formatSec(activeGhostData.timeMs)}）` : '');
+        : (ghostRecords[String(goal)] ? `（自己ベスト ${formatSec(ghostRecords[String(goal)].timeMs)}）` : '');
       const p = document.createElement('p');
       p.innerHTML = `⏱ クリアタイム：<b>${formatSec(ghostLastFinishMs)}</b> ${badge}`;
       const btn = c.querySelector('button');

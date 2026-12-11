@@ -641,7 +641,7 @@ window.draw2 = function () {
   }
 
   // --- コンボカウンター＆ゾーン報酬表示 ---
-  if (view === 'game' && state === 'play' && combo >= 1) {
+  if (view === 'game' && gameMode === 'cpu' && state === 'play' && combo >= 1) {
     const scale = 1 + Math.max(0, 1 - (now - lastStepAt) / 180) * 0.22;
     const comboColor = getComboColor(combo, now);
 

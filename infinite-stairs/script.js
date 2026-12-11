@@ -1,3 +1,6 @@
+// ===== 軽量化設定（perf.js が自動で調整します） =====
+window.PERF = window.PERF || { level: 0, dprMax: 2, shadow: 1, noFilter: false, lite: false };
+
 const cv = document.getElementById('c');
 const ctx = cv.getContext('2d');
 const $ = id => document.getElementById(id);
@@ -30,7 +33,7 @@ if (window.matchMedia) {
 }
 
 function resize() {
-  const d = devicePixelRatio || 1;
+  const d = Math.min(devicePixelRatio || 1, PERF.dprMax || 2);
   W = cv.clientWidth;
   H = cv.clientHeight;
   cv.width = W * d;
@@ -874,6 +877,8 @@ addEventListener('keydown', e => {
   });
 });
 
+let lastMenuDraw = 0, lastPvDraw = 0, lastBarW = '', lastBarC = '';
+
 function frame(t) {
   const dt = Math.min(.05, (t - last) / 1000 || 0);
   last = t;
@@ -911,9 +916,19 @@ function frame(t) {
 
   hop = Math.max(0, hop - dt * 7);
 
-  draw2();
-  drawPreview();
-  drawRankingPreviews();
+  // メニュー画面では背景の再描画を間引く（ゲーム中は毎フレーム）
+  const inGame = view === 'game';
+
+  if (inGame || t - lastMenuDraw > 100) {
+    lastMenuDraw = t;
+    draw2();
+  }
+
+  if (inGame || t - lastPvDraw > 33) {
+    lastPvDraw = t;
+    drawPreview();
+    drawRankingPreviews();
+  }
   
   function drawRankingPreviews() {
   if (view !== 'ranking') return;
@@ -953,8 +968,11 @@ function frame(t) {
 }
 
   const b = $('bar');
-  b.style.width = stamina + '%';
-  b.style.background = stamina < 25 ? C.warn : C.bar;
+  const bw = stamina.toFixed(1) + '%';
+  const bc = stamina < 25 ? C.warn : C.bar;
+
+  if (bw !== lastBarW) { b.style.width = bw; lastBarW = bw; }
+  if (bc !== lastBarC) { b.style.background = bc; lastBarC = bc; }
 
   requestAnimationFrame(frame);
 }
@@ -1454,6 +1472,82 @@ function drawDeco(K) {
   ctx.globalAlpha = 1;
 }
 
+/* ===== 段のスプライト（キャッシュ） ===== */
+
+const STEP_PAD = 26;
+let stepSpr = null, stepKey = '';
+
+function getStepSprite(K, w, sh, th) {
+  const sc = cv.width / W || 1;
+  const key = [K.side, K.side2, K.top, K.top2, K.glow, K.edge, sc, W, PERF.shadow].join('|');
+
+  if (stepSpr && key === stepKey) return stepSpr;
+
+  if (!stepSpr) stepSpr = document.createElement('canvas');
+
+  stepKey = key;
+  stepSpr.sc = sc;
+  stepSpr.width = Math.ceil((w + STEP_PAD * 2) * sc);
+  stepSpr.height = Math.ceil((sh + STEP_PAD * 2) * sc);
+
+  const g = stepSpr.getContext('2d');
+  g.setTransform(sc, 0, 0, sc, 0, 0);
+  g.clearRect(0, 0, stepSpr.width, stepSpr.height);
+
+  const x = STEP_PAD, y = STEP_PAD;
+  const sw = PERF.shadow;
+
+  // 外側の明るいふち
+  g.strokeStyle = 'rgba(255,255,255,.6)';
+  g.lineWidth = 5;
+  g.beginPath();
+  g.roundRect(x, y, w, sh, 5);
+  g.stroke();
+
+  const gs = g.createLinearGradient(0, y, 0, y + sh);
+  gs.addColorStop(0, K.side);
+  gs.addColorStop(1, K.side2);
+
+  // 影
+  g.save();
+  g.shadowColor = 'rgba(0,0,0,.55)';
+  g.shadowBlur = 10 * sw;
+  g.shadowOffsetY = 4;
+  g.fillStyle = gs;
+  g.beginPath();
+  g.roundRect(x, y, w, sh, 5);
+  g.fill();
+  g.restore();
+
+  // 内側の暗いふち
+  g.strokeStyle = 'rgba(6,6,24,.9)';
+  g.lineWidth = 2.4;
+  g.beginPath();
+  g.roundRect(x, y, w, sh, 5);
+  g.stroke();
+
+  // 上面（光る）
+  g.save();
+  g.shadowColor = K.glow;
+  g.shadowBlur = 12 * sw;
+
+  const gt = g.createLinearGradient(0, y, 0, y + th);
+  gt.addColorStop(0, K.top);
+  gt.addColorStop(1, K.top2);
+
+  g.fillStyle = gt;
+  g.beginPath();
+  g.roundRect(x, y, w, th, [5, 5, 2, 2]);
+  g.fill();
+  g.restore();
+
+  g.fillStyle = K.edge;
+  g.fillRect(x + 4, y + 2, w - 8, 2);
+
+  return stepSpr;
+}
+
+
 function draw2() {
   const K = stageK(camY / SH);
 
@@ -1573,58 +1667,17 @@ function draw2() {
     ctx.fillRect(0, gy0 + 10, W, 2);
   }
 
+  // 段の絵は色が変わらない限り使い回す（毎フレーム影ぼかしを何十回もかけない）
+  const spr = getStepSprite(K, w, sh, th);
+  const sk = spr.width / spr.sc;
+  const shh = spr.height / spr.sc;
+
   for (let i = Math.max(1, from); i <= to; i++) {
     const x = sx(cols[i]) - w / 2;
     const y = sy(i);
 
     ctx.globalAlpha = Math.max(.88, 1 - Math.max(0, i - step) * .01);
-
-    // 外側の明るいふち（暗い背景でも段の形が浮かぶ）
-    ctx.strokeStyle = 'rgba(255,255,255,.6)';
-    ctx.lineWidth = 5;
-    ctx.beginPath();
-    ctx.roundRect(x, y, w, sh, 5);
-    ctx.stroke();
-
-    const gs = ctx.createLinearGradient(0, y, 0, y + sh);
-    gs.addColorStop(0, K.side);
-    gs.addColorStop(1, K.side2);
-
-    // 影（段が背景から浮き上がって見える）
-    ctx.save();
-    ctx.shadowColor = 'rgba(0,0,0,.55)';
-    ctx.shadowBlur = 10;
-    ctx.shadowOffsetY = 4;
-    ctx.fillStyle = gs;
-    ctx.beginPath();
-    ctx.roundRect(x, y, w, sh, 5);
-    ctx.fill();
-    ctx.restore();
-
-    // 内側の暗いふち（明るい背景でも形がはっきりする）
-    ctx.strokeStyle = 'rgba(6,6,24,.9)';
-    ctx.lineWidth = 2.4;
-    ctx.beginPath();
-    ctx.roundRect(x, y, w, sh, 5);
-    ctx.stroke();
-
-    ctx.save();
-    ctx.shadowColor = K.glow;
-    ctx.shadowBlur = 12;
-
-    const gt = ctx.createLinearGradient(0, y, 0, y + th);
-    gt.addColorStop(0, K.top);
-    gt.addColorStop(1, K.top2);
-
-    ctx.fillStyle = gt;
-    ctx.beginPath();
-    ctx.roundRect(x, y, w, th, [5, 5, 2, 2]);
-    ctx.fill();
-
-    ctx.restore();
-
-    ctx.fillStyle = K.edge;
-    ctx.fillRect(x + 4, y + 2, w - 8, 2);
+    ctx.drawImage(spr, x - STEP_PAD, y - STEP_PAD, sk, shh);
   }
 
   ctx.globalAlpha = 1;
@@ -4445,7 +4498,7 @@ function drawPati(cv, text, kind, t) {
   // a. 光のにじみ
   g.save();
   g.shadowColor = kind === 'rainbow' ? 'hsl(' + ((t || 0) / 8 % 360) + ',100%,65%)' : P.glow;
-  g.shadowBlur = fs * .3;
+  g.shadowBlur = fs * .3 * PERF.shadow;
   g.strokeStyle = '#ffffff';
   g.lineWidth = rimW;
   g.strokeText(text, fs * .02, fs * .05);
@@ -4562,8 +4615,16 @@ function drawPati(cv, text, kind, t) {
 function startPati(cv, text, kind) {
   const t0 = performance.now();
 
+  let skip = 0;
+
   const loop = () => {
     if (!cv || !cv.isConnected) return;
+
+    // 軽量モードでは文字の描画を2回に1回に間引く（重いので）
+    if (PERF.level >= 2 && (skip++ & 1)) {
+      requestAnimationFrame(loop);
+      return;
+    }
 
     drawPati(cv, text, kind, performance.now() - t0);
     requestAnimationFrame(loop);
