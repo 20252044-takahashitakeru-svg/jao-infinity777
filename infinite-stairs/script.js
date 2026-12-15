@@ -1,5 +1,5 @@
 const cv = document.getElementById('c');
-const ctx = cv.getContext('2d');
+const ctx = cv.getContext('2d', { alpha: false });
 const $ = id => document.getElementById(id);
 
 const SW = 64;
@@ -30,11 +30,16 @@ if (window.matchMedia) {
 }
 
 function resize() {
-  const d = devicePixelRatio || 1;
+  const cap = (window.PERF && PERF.dprMax) || Infinity;
+  const d = Math.min(devicePixelRatio || 1, cap);
   W = cv.clientWidth;
   H = cv.clientHeight;
-  cv.width = W * d;
-  cv.height = H * d;
+  const nw = Math.round(W * d);
+  const nh = Math.round(H * d);
+  if (cv.width !== nw || cv.height !== nh) {
+    cv.width = nw;
+    cv.height = nh;
+  }
   ctx.setTransform(d, 0, 0, d, 0, 0);
 }
 
@@ -874,6 +879,9 @@ addEventListener('keydown', e => {
   });
 });
 
+let barW = '';
+let barC = '';
+
 function frame(t) {
   const dt = Math.min(.05, (t - last) / 1000 || 0);
   last = t;
@@ -953,8 +961,10 @@ function frame(t) {
 }
 
   const b = $('bar');
-  b.style.width = stamina + '%';
-  b.style.background = stamina < 25 ? C.warn : C.bar;
+  const bw = Math.round(stamina * 4) / 4 + '%';
+  if (bw !== barW) { barW = bw; b.style.width = bw; }
+  const bc = stamina < 25 ? C.warn : C.bar;
+  if (bc !== barC) { barC = bc; b.style.background = bc; }
 
   requestAnimationFrame(frame);
 }
@@ -1573,11 +1583,22 @@ function draw2() {
     ctx.fillRect(0, gy0 + 10, W, 2);
   }
 
+  const spr = (typeof getStairSprite === 'function') ? getStairSprite(K, w, sh, th) : null;
+
   for (let i = Math.max(1, from); i <= to; i++) {
     const x = sx(cols[i]) - w / 2;
     const y = sy(i);
 
+    // 画面外の段は描かない
+    if (y > H + 40 || y + sh < -40) continue;
+
     ctx.globalAlpha = Math.max(.88, 1 - Math.max(0, i - step) * .01);
+
+    // 軽量化：段の見た目を1枚の絵にしておき、使い回す（見た目は同じ）
+    if (spr) {
+      ctx.drawImage(spr.cv, x - spr.pad, y - spr.pad, spr.w, spr.h);
+      continue;
+    }
 
     // 外側の明るいふち（暗い背景でも段の形が浮かぶ）
     ctx.strokeStyle = 'rgba(255,255,255,.6)';
