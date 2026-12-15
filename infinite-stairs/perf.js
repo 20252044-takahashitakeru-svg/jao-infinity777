@@ -18,6 +18,13 @@
 
   let mode = 'auto';
   let level = 0;
+  // 画質設定を共有する
+window.PERF = window.PERF || {
+  level: 0,
+  dprMax: 2,
+  shadow: 1,
+  noFilter: false
+};
 
   try {
     const m = localStorage.getItem(K_MODE);
@@ -35,9 +42,10 @@
     const d = proto && Object.getOwnPropertyDescriptor(proto, p);
     if (!d || !d.set) return;
 
-    Object.defineProperty(ctx, p, {
+    Object.defineProperty(proto, p, {
       configurable: true,
-      get() { return d.get.call(this); },
+      get() { return d.get.call(
+        this); },
       set(v) {
         if (p === 'shadowBlur') d.set.call(this, v * PERF.shadow);
         else d.set.call(this, PERF.noFilter ? 'none' : v);

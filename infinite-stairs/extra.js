@@ -1007,6 +1007,8 @@ function enhanceGacha(res) {
    ・交換の値段：N5 / R10 / SR20 / SSR40 / UR100 / LR200 / MR400（script.js の EX_COST）
 */
 
+// レアリティ別の交換価格
+const EX_COST = [5, 10, 20, 40, 100, 200, 400];
 let shopTab = 'P';
 let shopHideOwned = true;
 let shopArm = null, shopArmT = 0;
@@ -1174,7 +1176,11 @@ function renderShop() {
 
     body += `
       <div class="gx-card sh-item r${r} ${own ? 'own' : ''} ${can && !own ? 'can' : ''}" style="--c:${R.c}">
-        <div class="gx-rar sh-ic"><span>${GX_ICON[itemOf(id).slot]}</span><i>${R.k}</i></div>
+        <div class="gx-rar sh-ic">
+  <canvas class="sh-preview" data-id="${id}"
+          width="140" height="100"></canvas>
+  <i>${R.k}</i>
+</div>
         <div class="gx-info">
           <div class="gx-name">${itemOf(id).name}</div>
           <div class="gx-slot">${SLN[itemOf(id).slot]}</div>
@@ -1216,6 +1222,34 @@ function renderShop() {
   `;
 
   scr.scrollTop = shopScroll;
+  drawShopPreviews();
+}
+
+function drawShopPreviews() {
+  if (view !== 'shop') return;
+
+  scr.querySelectorAll('.sh-preview').forEach(c => {
+    const id = c.dataset.id;
+    const item = itemOf(id);
+    if (!item) return;
+
+    const eq = { ...(save.eq || {}) };
+    eq[item.slot] = id;
+
+    const g = c.getContext('2d');
+    g.clearRect(0, 0, 140, 100);
+
+    g.save();
+    g.translate(70, 104);
+    g.scale(1.5, 1.5);
+
+    drawChar(g, 0, 0, 1, 0, 0, {
+      eq,
+      body: save.body
+    });
+
+    g.restore();
+  });
 }
 
 function enhanceLobby() {
@@ -1352,6 +1386,13 @@ function gxNav() {
     .gx-chip { font-size: 17px; padding: 3px 14px; }
 
     /* 交換所 */
+    .sh-preview {
+  width: 70px;
+  height: 60px;
+  display: block;
+  object-fit: contain;
+}
+
     .sh-msg { width: 100%; text-align: center; min-height: 22px; font-size: 15px; }
     .sh-tabs { display: flex; gap: 8px; width: 100%; }
     .sh-tab.btn {
