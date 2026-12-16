@@ -43,6 +43,11 @@ function saveGhostRecords() {
   } catch (e) {}
 }
 
+// 自己ベスト更新ボーナス（100段=5,000 / 500段=15,000）
+function ghostRecordBonus(goal) {
+  return goal >= 500 ? 15000 : 5000;
+}
+
 function formatSec(ms) {
   return (ms / 1000).toFixed(2) + '秒';
 }
@@ -110,7 +115,8 @@ function startGhostMatch(goalSteps) {
     desc: rec ? `最速記録 ${formatSec(rec.timeMs)} に挑戦！` : 'まずはゴールして最初のゴーストを記録しよう！',
     interval: 99999999,
     jitter: 0,
-    reward: goalSteps >= 500 ? 15000 : 5000,
+    reward: 0,                                 // cpu.js の勝利報酬は無効化（周回稼ぎ防止）
+    ghostReward: ghostRecordBonus(goalSteps),  // 記録更新したときだけ付与
     eq: (rec && rec.eq) ? rec.eq : save.eq,
     body: (rec && rec.body) ? rec.body : save.body
   };
@@ -224,8 +230,8 @@ window.end = function (isFall) {
   // ゴースト一騎打ちモード or 自己ベスト更新時の追加報酬＆表示反映
   if (gameMode === 'cpu' && isGoalReached) {
     let extraBonus = 0;
-    if (ghostIsNewRecord && !ghostModeActive) {
-      extraBonus = 5000; // 通常CPU対戦中に自己ベスト更新した時の特別ボーナス
+    if (ghostIsNewRecord) {
+      extraBonus = ghostRecordBonus(goal); // 自己ベスト更新時のみ（100段5,000 / 500段15,000）
     }
     if (extraBonus > 0) {
       earned += extraBonus;
@@ -253,7 +259,7 @@ window.showCard = function () {
       <h1>👻 ゴースト対戦</h1>
       <p>コース：<b>${goal}段 タイムアタック</b></p>
       <p>${recText}<br>
-         記録更新で <b>🪙 +${cpuCfg.reward} コイン</b>！</p>
+         記録更新で <b>🪙 +${cpuCfg.ghostReward} コイン</b>！</p>
       <p>A / D キーでスタート（<b>Qキー</b>でメニュー）</p>
       <button class="btn" onclick="setView('cpu_select')">相手を選び直す</button>
     `;

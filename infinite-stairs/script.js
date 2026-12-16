@@ -1685,8 +1685,8 @@ try {
   if (s.coins != null) Object.assign(save, s);
 } catch (e) {}
 
-// ↓ 動作確認用のコイン付与（本番では消してください）
-save.coins = 50000000;
+// ↓ 動作確認用のコイン付与
+save.coins = 500;
 persist();
 
 function persist() {
@@ -1781,6 +1781,8 @@ const RAR = [
   { k: 'MR',  p: .05,  s: '0.05', c: '#ff7bf0', n: 'ミシックレア' }
 ];
 const REF = [5, 10, 20, 50, 100, 300, 1000];
+// ダブリでもらえる💎結晶（N〜SSR=0 / UR=5 / LR=10 / MR=20）
+const CRYSTAL_DUP = [0, 0, 0, 0, 5, 10, 20];
 
 const SL = [
   ['P', 'ズボン'],
@@ -4385,8 +4387,8 @@ function pull(n) {
     let ref = 0;
 
     if (!isNew) {
-      ref = REF[r];
-      save.coins += ref;
+      ref = CRYSTAL_DUP[r];
+      save.crystal = (save.crystal || 0) + ref;
     }
 
     out.push({ id, isNew, ref, pity });
@@ -4960,7 +4962,7 @@ function render(res) {
                 o.id,
                 (o.isNew
                   ? '<span class="new">NEW</span>'
-                  : '<small> ダブリ +🪙' + o.ref + '</small>') +
+                  : '<small> ダブリ' + (o.ref ? ' +💎' + o.ref : '') + '</small>') +
                 (o.pity ? ' <span class="new">天井</span>' : '')
               )
             ).join('') +
