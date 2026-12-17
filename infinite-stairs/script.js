@@ -926,7 +926,11 @@ function frame(t) {
   function drawRankingPreviews() {
   if (view !== 'ranking') return;
 
-  const records = sortRanking(getRankingRecords());
+  const records = sortRanking(
+  onlineRankingRecords !== null
+    ? [...onlineRankingRecords]
+    : getRankingRecords()
+);
   const canvases = scr.querySelectorAll('.ranking-character');
 
   canvases.forEach((c, i) => {
@@ -1711,6 +1715,7 @@ const RANKING_KEY = 'infiniteStairsRanking_v1';
 let rankingStartedAt = null;
 let rankingResultSaved = false;
 let rankingCurrentSkin = null;
+let onlineRankingRecords = null;
 
 function getRankingRecords() {
   try {
@@ -1729,12 +1734,16 @@ function sortRanking(records) {
 }
 
 function formatRankingTime(ms) {
-  const total = Math.floor(Math.max(0, Number(ms) || 0) / 1000);
-  const min = Math.floor(total / 60);
-  const sec = total % 60;
+  const totalMs = Math.max(0, Number(ms) || 0);
+
+  // 0.01秒単位にする
+  const totalCentiseconds = Math.floor(totalMs / 10);
+
+  const min = Math.floor(totalCentiseconds / 6000);
+  const sec = ((totalCentiseconds % 6000) / 100).toFixed(2);
 
   return min > 0
-    ? `${min}分${String(sec).padStart(2, '0')}秒`
+    ? `${min}分${sec.padStart(5, '0')}秒`
     : `${sec}秒`;
 }
 
@@ -1752,22 +1761,56 @@ function rankingSaveResult(steps) {
   if (rankingStartedAt === null || rankingResultSaved) return;
 
   const timeMs = Math.floor(performance.now() - rankingStartedAt);
+  const finalSteps = Math.max(0, Math.floor(Number(steps) || 0));
+  const skin = rankingCurrentSkin || { eq: {}, body: null };
+
   const records = getRankingRecords();
 
   records.push({
-    steps: Math.max(0, Math.floor(Number(steps) || 0)),
+    steps: finalSteps,
     timeMs,
     date: new Date().toISOString(),
-    skin: rankingCurrentSkin || { eq: {}, body: null }
+    skin
   });
 
   try {
     localStorage.setItem(RANKING_KEY, JSON.stringify(records));
+
     rankingResultSaved = true;
     rankingStartedAt = null;
+
   } catch (e) {
     console.error('ランキングを保存できませんでした', e);
+    return;
   }
+
+  fetch(RANKING_API + 'ranking_save.php', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      score: finalSteps,
+      play_time: timeMs,
+      skin: JSON.stringify(skin)
+    })
+  })
+  .then(response => {
+    if (!response.ok) {
+      throw new Error('HTTP ' + response.status);
+    }
+    return response.json();
+  })
+  .then(data => {
+    if (!data.success) {
+      throw new Error(data.message || '保存失敗');
+    }
+
+    console.log('オンラインランキング保存成功');
+  })
+  .catch(error => {
+    console.error('オンラインランキング保存失敗:', error);
+  });
 }
 
 // 排出確率（確認用の設定のまま）
@@ -4292,6 +4335,16 @@ function setView(v) {
   view = v;
   bgmStop();
 
+  if (v === 'ranking') {
+    loadOnlineRanking().then(records => {
+      if (records !== null && view === 'ranking') {
+        onlineRankingRecords = records;
+        render();
+      }
+    });
+  }
+
+
   const ig = v === 'game';
 
   cdTimer.forEach(clearTimeout);
@@ -4818,6 +4871,49 @@ function itemHTML(id, ex) {
   `;
 }
 
+const RANKING_API =
+  'https://jaoquiz.fujielab.com/infinite-stairs/';
+
+async function loadOnlineRanking() {
+  try {
+    const response = await fetch(RANKING_API + 'ranking_get.php');
+
+    if (!response.ok) {
+      throw new Error('ランキング取得エラー');
+    }
+
+    const data = await response.json();
+
+    if (!data.success || !Array.isArray(data.rankings)) {
+      throw new Error('ランキングデータが不正です');
+    }
+
+    return data.rankings.map(r => {
+      let skin = { eq: {}, body: null };
+
+      try {
+        const parsed = JSON.parse(r.skin || '{}');
+
+        if (parsed && typeof parsed === 'object') {
+          skin = parsed;
+        }
+      } catch (e) {}
+
+      return {
+        steps: Number(r.score) || 0,
+        timeMs: Number(r.play_time) || 0,
+        date: r.played_at,
+        skin
+      };
+    });
+
+  } catch (e) {
+    console.error('オンラインランキング取得失敗:', e);
+    return null;
+  }
+}
+
+
 /* 画面描画 */
 
 function render(res) {
@@ -4870,7 +4966,11 @@ function render(res) {
     `;
   } 
  else if (view === 'ranking') {
-  const records = sortRanking(getRankingRecords());
+  const records = sortRanking(
+  onlineRankingRecords !== null
+    ? [...onlineRankingRecords]
+    : getRankingRecords()
+);
 
   h = `
     <div style="width:100%;max-width:520px;margin:0 auto;padding:20px 14px;box-sizing:border-box;text-align:center;">
